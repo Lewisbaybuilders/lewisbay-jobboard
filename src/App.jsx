@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { supabase } from './supabase.js';
 import { Plus, ChevronDown, ChevronUp, Trash2, Clock, Calendar, RefreshCw, MapPin } from 'lucide-react';
 
 const STATUS_OPTIONS = ['Not Started', 'In Progress', 'Done'];
@@ -551,14 +552,7 @@ function LeadsPanel({ onClose }) {
             <button onClick={async () => {
               if (!callModal.date) return;
               setCallModal(null);
-              await fetch('https://api.anthropic.com/v1/messages', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  model: 'claude-sonnet-4-6', max_tokens: 500,
-                  messages: [{ role: 'user', content: `Create a Google Calendar event titled "Call - ${callModal.lead.name}" on ${callModal.date} from ${callModal.startTime || '09:00'} to ${callModal.endTime || '10:00'}. Confirm when done.` }],
-                  mcp_servers: [{ type: 'url', url: 'https://calendarmcp.googleapis.com/mcp/v1', name: 'google-calendar' }],
-                }),
-              });
+              alert('Google Calendar integration coming soon!');
             }} style={{ width: '100%', background: '#3B6E8F', color: '#F5F1E8', border: 'none', borderRadius: 2, padding: 10, fontWeight: 700, fontSize: 12, textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'JetBrains Mono', monospace" }}>
               Add to Google Calendar
             </button>
@@ -606,32 +600,46 @@ export default function JobBoard() {
   useEffect(() => {
     (async () => {
       try {
-        const result = await window.storage.get('jb_projects');
-        if (result && result.value) {
-          const saved = JSON.parse(result.value);
+        const { data } = await supabase.from('projects').select('*').order('sort_order', { ascending: true });
+        if (data && data.length > 0) {
+          const saved = data.map(row => row.data);
           const savedIds = new Set(saved.map(p => p.id));
           const backfilled = saved.map(p => {
             const initial = PROJECTS.find(ip => ip.id === p.id);
             return {
-              budget: initial ? initial.budget : [],
+              budget: [],
               changeOrders: [],
               vendors: [],
               selections: [],
               ...p,
-              budget: (p.budget && p.budget.length > 0) ? p.budget : (initial ? initial.budget : []),
+              budget: (p.budget && p.budget.length > 0) ? p.budget : (initial ? initial.budget || [] : []),
             };
           });
           const merged = [...backfilled, ...PROJECTS.filter(p => !savedIds.has(p.id))];
           setProjects(merged);
+        } else {
+          setProjects(PROJECTS);
         }
-      } catch(e) {}
+      } catch(e) {
+        console.error('Load error:', e);
+        setProjects(PROJECTS);
+      }
       setLoaded(true);
     })();
   }, []);
 
   useEffect(() => {
     if (!loaded) return;
-    window.storage.set('jb_projects', JSON.stringify(projects)).catch(() => {});
+    (async () => {
+      try {
+        for (let i = 0; i < projects.length; i++) {
+          const p = projects[i];
+          await supabase.from('projects').upsert({ id: p.id, data: p, sort_order: i }, { onConflict: 'id' });
+        }
+      } catch(e) {
+        console.error('Save error:', e);
+      }
+    })();
   }, [projects, loaded]);
 
   const allTasks = useMemo(() => {
@@ -675,47 +683,17 @@ export default function JobBoard() {
   }
 
   async function loadCalendar() {
-    setCalLoading(true); setCalError(null);
-    try {
-      const today = new Date();
-      const end = new Date(today); end.setDate(end.getDate() + 21);
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-6', max_tokens: 1000,
-          messages: [{ role: 'user', content: `List my calendar events from ${today.toISOString().slice(0,10)} to ${end.toISOString().slice(0,10)}. Respond ONLY with a JSON array of objects with keys: id (event id), title, date (YYYY-MM-DD), startTime (HH:MM or null), endTime (HH:MM or null), location. If none, respond [].` }],
-          mcp_servers: [{ type: 'url', url: 'https://calendarmcp.googleapis.com/mcp/v1', name: 'google-calendar' }],
-        }),
-      });
-      const data = await res.json();
-      const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-      const match = text.replace(/```json|```/g, '').trim().match(/\[[\s\S]*\]/);
-      setCalendarEvents(match ? JSON.parse(match[0]) : []);
-    } catch(e) { setCalError('Could not load calendar.'); }
+    // Google Calendar integration coming soon - requires backend setup
+    setCalError('Google Calendar — coming soon. Connect via settings.');
     setCalLoading(false);
   }
 
   useEffect(() => { loadCalendar(); }, []);
 
   async function pushEventToCalendar(title, dateStr, startTime, endTime) {
-    const start = startTime ? `${dateStr}T${startTime}:00` : `${dateStr}T00:00:00`;
-    const end = endTime ? `${dateStr}T${endTime}:00` : startTime ? `${dateStr}T${startTime}:00` : null;
-    const isAllDay = !startTime;
-    const prompt = isAllDay
-      ? `Create an all-day Google Calendar event titled "${title}" on ${dateStr}. Confirm when done.`
-      : `Create a Google Calendar event titled "${title}" on ${dateStr} from ${startTime} to ${endTime || startTime}. Confirm when done.`;
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-6', max_tokens: 500,
-        messages: [{ role: 'user', content: prompt }],
-        mcp_servers: [{ type: 'url', url: 'https://calendarmcp.googleapis.com/mcp/v1', name: 'google-calendar' }],
-      }),
-    });
-    const data = await res.json();
-    const ok = (data.content || []).some(b => b.type === 'mcp_tool_result');
-    if (ok) loadCalendar();
-    return ok;
+    // Google Calendar integration coming soon
+    alert('Google Calendar integration coming soon!');
+    return false;
   }
 
   function addItem(pid, key, item) {
