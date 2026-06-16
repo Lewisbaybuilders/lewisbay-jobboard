@@ -1,0 +1,651 @@
+[
+  {
+    "id": "lewisbay",
+    "name": "23 Lewis Bay Road",
+    "location": "West Yarmouth",
+    "tasks": [
+      {
+        "id": "lb1",
+        "text": "Apply for building permit",
+        "status": "Not Started",
+        "priority": "High",
+        "due": ""
+      }
+    ],
+    "budget": [
+      {
+        "id": "b1",
+        "description": "Engineering",
+        "estimated": 1500,
+        "actual": ""
+      },
+      {
+        "id": "b2",
+        "description": "Plan Copies",
+        "estimated": 650,
+        "actual": ""
+      },
+      {
+        "id": "b3",
+        "description": "Permit Fee",
+        "estimated": 2500,
+        "actual": ""
+      },
+      {
+        "id": "b4",
+        "description": "Home Energy Raters",
+        "estimated": 1800,
+        "actual": ""
+      },
+      {
+        "id": "b5",
+        "description": "Utilities",
+        "estimated": 0,
+        "actual": ""
+      },
+      {
+        "id": "b6",
+        "description": "Facilities (Porta Potty)",
+        "estimated": 2400,
+        "actual": ""
+      },
+      {
+        "id": "b7",
+        "description": "Disposal / Dumpster",
+        "estimated": 8250,
+        "actual": ""
+      },
+      {
+        "id": "b8",
+        "description": "Temp Electrical Service",
+        "estimated": 1600,
+        "actual": ""
+      },
+      {
+        "id": "b9",
+        "description": "Cleaning",
+        "estimated": 3000,
+        "actual": ""
+      },
+      {
+        "id": "b10",
+        "description": "Protection",
+        "estimated": 3000,
+        "actual": ""
+      },
+      {
+        "id": "b11",
+        "description": "Maintenance (HVAC filters)",
+        "estimated": 500,
+        "actual": ""
+      },
+      {
+        "id": "b12",
+        "description": "Excavation",
+        "estimated": 30000,
+        "actual": ""
+      },
+      {
+        "id": "b13",
+        "description": "Foundation",
+        "estimated": 32000,
+        "actual": ""
+      },
+      {
+        "id": "b14",
+        "description": "Slab",
+        "estimated": 7000,
+        "actual": ""
+      },
+      {
+        "id": "b15",
+        "description": "Frame Materials",
+        "estimated": 86000,
+        "actual": ""
+      },
+      {
+        "id": "b16",
+        "description": "Frame Labor",
+        "estimated": 105000,
+        "actual": ""
+      },
+      {
+        "id": "b17",
+        "description": "Windows & Doors (Allowance)",
+        "estimated": 38315,
+        "actual": ""
+      },
+      {
+        "id": "b18",
+        "description": "Gutters",
+        "estimated": 4500,
+        "actual": ""
+      },
+      {
+        "id": "b19",
+        "description": "HVAC",
+        "estimated": 50000,
+        "actual": ""
+      },
+      {
+        "id": "b20",
+        "description": "Plumbing Labor",
+        "estimated": 26000,
+        "actual": ""
+      },
+      {
+        "id": "b21",
+        "description": "Plumbing Materials (Allowance)",
+        "estimated": 3900,
+        "actual": ""
+      },
+      {
+        "id": "b22",
+        "description": "Appliances (Allowance)",
+        "estimated": 15000,
+        "actual": ""
+      },
+      {
+        "id": "b23",
+        "description": "Electrical",
+        "estimated": 40000,
+        "actual": ""
+      },
+      {
+        "id": "b24",
+        "description": "Electrical Materials (Lighting)",
+        "estimated": 0,
+        "actual": ""
+      },
+      {
+        "id": "b25",
+        "description": "Ventilation",
+        "estimated": 1500,
+        "actual": ""
+      },
+      {
+        "id": "b26",
+        "description": "Hood Vent",
+        "estimated": 850,
+        "actual": ""
+      },
+      {
+        "id": "b27",
+        "description": "Insulation",
+        "estimated": 30000,
+        "actual": ""
+      },
+      {
+        "id": "b28",
+        "description": "Blueboard / Plaster",
+        "estimated": 23000,
+        "actual": ""
+      },
+      {
+        "id": "b29",
+        "description": "Floor Materials (Allowance)",
+        "estimated": 14400,
+        "actual": ""
+      },
+      {
+        "id": "b30",
+        "description": "Floor Labor",
+        "estimated": 8100,
+        "actual": ""
+      },
+      {
+        "id": "b31",
+        "description": "Interior Trim Materials",
+        "estimated": 18500,
+        "actual": ""
+      },
+      {
+        "id": "b32",
+        "description": "Interior Trim Labor",
+        "estimated": 22500,
+        "actual": ""
+      },
+      {
+        "id": "b33",
+        "description": "Tile Materials (Allowance)",
+        "estimated": 2500,
+        "actual": ""
+      },
+      {
+        "id": "b34",
+        "description": "Tile Labor",
+        "estimated": 8500,
+        "actual": ""
+      },
+      {
+        "id": "b35",
+        "description": "Cabinets",
+        "estimated": 24000,
+        "actual": ""
+      },
+      {
+        "id": "b36",
+        "description": "Countertops (Allowance)",
+        "estimated": 8050,
+        "actual": ""
+      },
+      {
+        "id": "b37",
+        "description": "Interior Paint",
+        "estimated": 32000,
+        "actual": ""
+      },
+      {
+        "id": "b38",
+        "description": "Exterior Paint (Front Door)",
+        "estimated": 1200,
+        "actual": ""
+      },
+      {
+        "id": "b39",
+        "description": "Masonry (Allowance)",
+        "estimated": 35000,
+        "actual": ""
+      },
+      {
+        "id": "b40",
+        "description": "Hardware",
+        "estimated": 1500,
+        "actual": ""
+      },
+      {
+        "id": "b41",
+        "description": "Mirrors / Bath Essentials",
+        "estimated": 0,
+        "actual": ""
+      },
+      {
+        "id": "b42",
+        "description": "Miscellaneous Work",
+        "estimated": 0,
+        "actual": ""
+      },
+      {
+        "id": "b43",
+        "description": "Fireplace Installation (Allowance)",
+        "estimated": 4500,
+        "actual": ""
+      },
+      {
+        "id": "b44",
+        "description": "Solar",
+        "estimated": 0,
+        "actual": ""
+      },
+      {
+        "id": "b45",
+        "description": "Mantel",
+        "estimated": 4500,
+        "actual": ""
+      },
+      {
+        "id": "b46",
+        "description": "Cupola (Allowance)",
+        "estimated": 2200,
+        "actual": ""
+      },
+      {
+        "id": "b47",
+        "description": "Metal Fabrication (Bay Window Roof)",
+        "estimated": 3500,
+        "actual": ""
+      },
+      {
+        "id": "b48",
+        "description": "Services / Project Management",
+        "estimated": 100000,
+        "actual": ""
+      }
+    ],
+    "changeOrders": [],
+    "vendors": [],
+    "selections": []
+  },
+  {
+    "id": "pondview",
+    "name": "60 Pondview Ave",
+    "location": "Chatham",
+    "budget": [
+      {
+        "id": "y3nl8np",
+        "description": "",
+        "estimated": "",
+        "actual": ""
+      }
+    ],
+    "changeOrders": [],
+    "vendors": [],
+    "selections": [],
+    "tasks": [
+      {
+        "id": "p1",
+        "text": "Pour concrete slab - basement",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p2",
+        "text": "Pour concrete slab - hot tub",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p3",
+        "text": "Pour concrete slab - front porch",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p4",
+        "text": "Finish sidewall",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p5",
+        "text": "Schedule HVAC condenser mounting",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p6",
+        "text": "File gas application",
+        "status": "Not Started",
+        "priority": "High",
+        "due": ""
+      },
+      {
+        "id": "p7",
+        "text": "File electrical application",
+        "status": "Not Started",
+        "priority": "High",
+        "due": ""
+      },
+      {
+        "id": "p8",
+        "text": "Start masonry work",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p9",
+        "text": "Review selections - plumbing, flooring, tile",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p10",
+        "text": "Schedule frame inspection",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p11",
+        "text": "Reach out for energy inspection",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p12",
+        "text": "Order staircase",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p13",
+        "text": "Order doorknobs/hardware",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p14",
+        "text": "Install exterior doors",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p15",
+        "text": "Order slider encasement hardware",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p16",
+        "text": "Confirm mantle and tile selection",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "p17",
+        "text": "Schedule fireplace guy",
+        "status": "Not Started",
+        "priority": "High",
+        "due": "ASAP"
+      },
+      {
+        "id": "p18",
+        "text": "Remove dumpster",
+        "status": "Not Started",
+        "priority": "High",
+        "due": "ASAP"
+      }
+    ]
+  },
+  {
+    "id": "powers",
+    "budget": [],
+    "changeOrders": [],
+    "vendors": [],
+    "selections": [],
+    "name": "50 Powers Lane",
+    "location": "West Yarmouth",
+    "tasks": [
+      {
+        "id": "pl1",
+        "text": "Landscapers starting",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": "2026-06-17"
+      },
+      {
+        "id": "pl2",
+        "text": "Call to remove dumpster",
+        "status": "Not Started",
+        "priority": "High",
+        "due": ""
+      },
+      {
+        "id": "pl3",
+        "text": "Water service being completed this week",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      }
+    ]
+  },
+  {
+    "id": "willow",
+    "budget": [],
+    "changeOrders": [],
+    "vendors": [],
+    "selections": [],
+    "name": "738 Willow Street",
+    "location": "",
+    "tasks": [
+      {
+        "id": "w1",
+        "text": "Start decking",
+        "status": "Not Started",
+        "priority": "High",
+        "due": "2026-06-16"
+      },
+      {
+        "id": "w2",
+        "text": "Start tile",
+        "status": "Not Started",
+        "priority": "High",
+        "due": "2026-06-17"
+      },
+      {
+        "id": "w3",
+        "text": "Confirm electrical service complete",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "w4",
+        "text": "Build block for electrical meter",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "w5",
+        "text": "Review and bill for extras",
+        "status": "Not Started",
+        "priority": "High",
+        "due": "ASAP"
+      },
+      {
+        "id": "w6",
+        "text": "Mount sink (once it arrives)",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "w7",
+        "text": "Order metal brackets - powder room sink",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      }
+    ]
+  },
+  {
+    "id": "hudson",
+    "budget": [],
+    "changeOrders": [],
+    "vendors": [],
+    "selections": [],
+    "name": "7 Hudson Lane",
+    "location": "Harwich",
+    "tasks": [
+      {
+        "id": "h1",
+        "text": "Appliances",
+        "status": "In Progress",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "h2",
+        "text": "Closet shelving",
+        "status": "In Progress",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "h3",
+        "text": "Fireplace built-ins",
+        "status": "In Progress",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "h4",
+        "text": "Tile fireplace mantle",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "h5",
+        "text": "Add cable line for fireplace",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "h6",
+        "text": "Tile fireplace",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "h7",
+        "text": "Install countertop backsplash - kitchen",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "h8",
+        "text": "Electrician on-site to finish remaining work",
+        "status": "Not Started",
+        "priority": "High",
+        "due": "2026-06-19"
+      },
+      {
+        "id": "h9",
+        "text": "Schedule smoke/CO detector completion",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "h10",
+        "text": "Schedule flooring completion",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": ""
+      },
+      {
+        "id": "h11",
+        "text": "Meet client at 87 Massachusetts Ave",
+        "status": "Not Started",
+        "priority": "High",
+        "due": "2026-06-19"
+      }
+    ]
+  },
+  {
+    "id": "sachem",
+    "budget": [],
+    "changeOrders": [],
+    "vendors": [],
+    "selections": [],
+    "name": "71 Sachem Drive",
+    "location": "Centerville",
+    "tasks": [
+      {
+        "id": "s1",
+        "text": "Overall project timeline",
+        "status": "Not Started",
+        "priority": "Medium",
+        "due": "2026-07-31"
+      }
+    ]
+  }
+]

@@ -1,10 +1,26 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { supabase } from './supabase.js';
 import { Plus, ChevronDown, ChevronUp, Trash2, Clock, Calendar, RefreshCw, MapPin } from 'lucide-react';
 
 const STATUS_OPTIONS = ['Not Started', 'In Progress', 'Done'];
-const PRIORITY_OPTIONS = ['High', 'Medium', 'Low'];
+const PRIORITY_OPTIONS = ['Urgent', 'High', 'Medium', 'Low'];
 const PROJECT_TABS = ['Tasks', 'Budget', 'Vendors', 'Selections'];
+
+const TRADE_COLORS = {
+  'Framing': '#C1440E', 'Foundation': '#8B5E83', 'Plumbing': '#3B6E8F',
+  'Electrical': '#C9A227', 'HVAC': '#5E7C5C', 'Insulation': '#A65D57',
+  'Drywall': '#6B6258', 'Tile': '#3D5A40', 'Flooring': '#B07D3F',
+  'Carpentry': '#C1440E', 'Painting': '#8B9A8B', 'Cabinets': '#4A6B7C',
+  'Masonry': '#5C4A3A', 'Landscaping': '#3D5A40', 'Roofing': '#1A1A1A',
+  'Siding': '#6B4C3B', 'Cleanup': '#A39B8E', 'Inspection': '#C9A227',
+  'Punch List': '#C1440E',
+};
+function getTradeColor(note) {
+  if (!note) return '#D8CFC0';
+  for (const [trade, color] of Object.entries(TRADE_COLORS)) {
+    if (note.toLowerCase().includes(trade.toLowerCase())) return color;
+  }
+  return '#3B6E8F';
+}
 
 function fmtMoney(n) {
   return (Number(n) || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -16,7 +32,7 @@ const STATUS_STYLES = {
   'Done':        { bg: '#3D5A40', text: '#F5F1E8', border: '#3D5A40' },
 };
 
-const PRIORITY_COLORS = { High: '#C1440E', Medium: '#C9A227', Low: '#8B9A8B' };
+const PRIORITY_COLORS = { Urgent: '#FF0000', High: '#C1440E', Medium: '#C9A227', Low: '#8B9A8B' };
 
 const PROJECTS = [
   {
@@ -328,7 +344,7 @@ function VendorsTab({ project, onAdd, onUpdate, onDelete, onPushCalendar }) {
   );
 }
 
-function BudgetTab({ project, onAdd, onUpdate, onDelete, onAddCO, onUpdateCO, onDeleteCO, onPreviewCO }) {
+function BudgetTab({ project, onAdd, onUpdate, onDelete, onAddCO, onUpdateCO, onDeleteCO }) {
   const items = project.budget || [];
   const cos = project.changeOrders || [];
   const totEst = items.reduce((s, i) => s + (Number(i.estimated) || 0), 0);
@@ -405,7 +421,6 @@ function BudgetTab({ project, onAdd, onUpdate, onDelete, onAddCO, onUpdateCO, on
                   <button key={opt} onClick={() => onUpdateCO(co.id, { status: opt })} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '3px 8px', borderRadius: 2, border: `1px solid ${statusColors[opt].border}`, background: co.status === opt ? statusColors[opt].bg : 'transparent', color: co.status === opt ? statusColors[opt].color : '#A39B8E', cursor: 'pointer' }}>{opt}</button>
                 ))}
                 {co.amount && <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 700, color: Number(co.amount) >= 0 ? '#C1440E' : '#3D5A40' }}>{Number(co.amount) >= 0 ? '+' : ''}{fmtMoney(Number(co.amount))}</span>}
-                <button onClick={() => onPreviewCO(co, idx)} style={{ marginLeft: co.amount ? 0 : 'auto', fontSize: 10, fontWeight: 700, color: '#3B6E8F', background: 'none', border: '1px solid #3B6E8F', borderRadius: 2, padding: '3px 8px', cursor: 'pointer', fontFamily: "'JetBrains Mono', monospace" }}>Preview / Print</button>
               </div>
             </div>
           );
@@ -414,6 +429,142 @@ function BudgetTab({ project, onAdd, onUpdate, onDelete, onAddCO, onUpdateCO, on
           + Add Change Order
         </button>
       </div>
+    </div>
+  );
+}
+
+const LEAD_STATUSES = ['New', 'Contacted', 'Quoted', 'Won', 'Lost'];
+const LEAD_STATUS_STYLES = {
+  New:       { bg: '#EDE7DC', text: '#6B6258',  border: '#D8CFC0' },
+  Contacted: { bg: '#FBF1DD', text: '#B07D3F',  border: '#EAD9AE' },
+  Quoted:    { bg: '#DCE8F5', text: '#3B6E8F',  border: '#A8C4DD' },
+  Won:       { bg: '#3D5A40', text: '#F5F1E8',  border: '#3D5A40' },
+  Lost:      { bg: '#EDE7DC', text: '#A39B8E',  border: '#D8CFC0' },
+};
+
+function LeadsPanel({ onClose }) {
+  const [leads, setLeads] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('jb_leads') || '[]'); } catch { return []; }
+  });
+  const [callModal, setCallModal] = useState(null);
+  const iStyle = { width: '100%', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, padding: '5px 7px', border: '1px solid #E5DDD0', borderRadius: 2, background: '#fff' };
+
+  function saveLead(updated) {
+    setLeads(updated);
+    try { localStorage.setItem('jb_leads', JSON.stringify(updated)); } catch {}
+  }
+  function addLead() {
+    saveLead([...leads, { id: Math.random().toString(36).slice(2), name: '', phone: '', email: '', scope: '', notes: '', value: '', followUp: '', status: 'New' }]);
+  }
+  function updateLead(id, updates) {
+    saveLead(leads.map(l => l.id === id ? { ...l, ...updates } : l));
+  }
+  function deleteLead(id) {
+    saveLead(leads.filter(l => l.id !== id));
+  }
+
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(26,26,26,0.6)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: 100, overflowY: 'auto', padding: '24px 16px' }}>
+      <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 680, background: '#F5F1E8', border: '2px solid #1A1A1A', borderRadius: 3, fontFamily: "'JetBrains Mono', monospace" }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderBottom: '2px solid #1A1A1A', background: '#1A1A1A' }}>
+          <div className="oswald" style={{ fontSize: 18, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, color: '#F5F1E8' }}>Leads Pipeline</div>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#F5F1E8', fontSize: 20 }}>✕</button>
+        </div>
+
+        <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {leads.length === 0 && <div style={{ fontSize: 12, color: '#6B6258', fontStyle: 'italic', textAlign: 'center', padding: 20 }}>No leads yet — add your first one below.</div>}
+
+          {leads.map(lead => {
+            const ss = LEAD_STATUS_STYLES[lead.status] || LEAD_STATUS_STYLES.New;
+            return (
+              <div key={lead.id} style={{ border: '1px solid #E5DDD0', borderRadius: 2, padding: 12, background: lead.status === 'Won' ? '#E3EBE4' : lead.status === 'Lost' ? '#FAF8F4' : '#FFFFFF' }}>
+                <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                  <input style={{ ...iStyle, flex: 2, fontWeight: 700, fontSize: 13 }} value={lead.name} placeholder="Client / Lead Name" onChange={e => updateLead(lead.id, { name: e.target.value })} />
+                  <select value={lead.status} onChange={e => updateLead(lead.id, { status: e.target.value })} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '4px 6px', borderRadius: 2, border: `1px solid ${ss.border}`, background: ss.bg, color: ss.text, flex: 1 }}>
+                    {LEAD_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                  <button onClick={() => deleteLead(lead.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#C1B8A6' }}>✕</button>
+                </div>
+                <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                  <input style={{ ...iStyle, flex: 1 }} value={lead.phone} placeholder="Phone" onChange={e => updateLead(lead.id, { phone: e.target.value })} />
+                  <input style={{ ...iStyle, flex: 1 }} value={lead.email} placeholder="Email" onChange={e => updateLead(lead.id, { email: e.target.value })} />
+                  <input style={{ ...iStyle, flex: 1 }} value={lead.value} placeholder="Est. Value $" type="number" onChange={e => updateLead(lead.id, { value: e.target.value })} />
+                </div>
+                <input style={{ ...iStyle, marginBottom: 6 }} value={lead.scope} placeholder="Project scope / description..." onChange={e => updateLead(lead.id, { scope: e.target.value })} />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input style={{ ...iStyle, flex: 1 }} value={lead.notes} placeholder="Notes..." onChange={e => updateLead(lead.id, { notes: e.target.value })} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <label style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', color: '#A39B8E', whiteSpace: 'nowrap' }}>Follow Up</label>
+                    <input type="date" value={lead.followUp} onChange={e => updateLead(lead.id, { followUp: e.target.value })} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, padding: '4px 6px', border: '1px solid #E5DDD0', borderRadius: 2 }} />
+                  </div>
+                  <button onClick={() => setCallModal({ lead })} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: 700, color: '#3B6E8F', background: 'none', border: '1px solid #3B6E8F', borderRadius: 2, padding: '4px 8px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                    📅 Schedule Call
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+
+          <button onClick={addLead} style={{ width: '100%', padding: '10px', border: '1.5px dashed #C1B8A6', borderRadius: 2, background: 'transparent', color: '#6B6258', cursor: 'pointer', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace" }}>
+            + Add Lead
+          </button>
+
+          {leads.length > 0 && (
+            <div style={{ display: 'flex', gap: 16, padding: '10px 0', borderTop: '1px solid #E5DDD0', fontSize: 11, flexWrap: 'wrap' }}>
+              {LEAD_STATUSES.map(s => {
+                const count = leads.filter(l => l.status === s).length;
+                const val = leads.filter(l => l.status === s).reduce((sum, l) => sum + (Number(l.value) || 0), 0);
+                if (count === 0) return null;
+                const ss = LEAD_STATUS_STYLES[s];
+                return (
+                  <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', padding: '2px 6px', borderRadius: 2, border: `1px solid ${ss.border}`, background: ss.bg, color: ss.text }}>{s}</span>
+                    <span style={{ fontWeight: 700 }}>{count}</span>
+                    {val > 0 && <span style={{ color: '#6B6258' }}>{fmtMoney(val)}</span>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+      {callModal && (
+        <div onClick={() => setCallModal(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(26,26,26,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#F5F1E8', border: '2px solid #1A1A1A', borderRadius: 3, padding: 20, width: 300, fontFamily: "'JetBrains Mono', monospace" }}>
+            <div className="oswald" style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>Schedule Call</div>
+            <div style={{ fontSize: 12, color: '#6B6258', marginBottom: 12 }}>{callModal.lead.name}</div>
+            <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Date</label>
+            <input type="date" value={callModal.date || ''} onChange={e => setCallModal(m => ({ ...m, date: e.target.value }))}
+              style={{ width: '100%', padding: 8, border: '1px solid #C1B8A6', borderRadius: 2, fontFamily: "'JetBrains Mono', monospace", fontSize: 13, marginBottom: 10 }} />
+            <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+              <div style={{ flex: 1 }}>
+                <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Start</label>
+                <input type="time" value={callModal.startTime || '09:00'} onChange={e => setCallModal(m => ({ ...m, startTime: e.target.value }))}
+                  style={{ width: '100%', padding: 8, border: '1px solid #C1B8A6', borderRadius: 2, fontFamily: "'JetBrains Mono', monospace", fontSize: 13 }} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>End</label>
+                <input type="time" value={callModal.endTime || '10:00'} onChange={e => setCallModal(m => ({ ...m, endTime: e.target.value }))}
+                  style={{ width: '100%', padding: 8, border: '1px solid #C1B8A6', borderRadius: 2, fontFamily: "'JetBrains Mono', monospace", fontSize: 13 }} />
+              </div>
+            </div>
+            <button onClick={async () => {
+              if (!callModal.date) return;
+              setCallModal(null);
+              await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  model: 'claude-sonnet-4-6', max_tokens: 500,
+                  messages: [{ role: 'user', content: `Create a Google Calendar event titled "Call - ${callModal.lead.name}" on ${callModal.date} from ${callModal.startTime || '09:00'} to ${callModal.endTime || '10:00'}. Confirm when done.` }],
+                  mcp_servers: [{ type: 'url', url: 'https://calendarmcp.googleapis.com/mcp/v1', name: 'google-calendar' }],
+                }),
+              });
+            }} style={{ width: '100%', background: '#3B6E8F', color: '#F5F1E8', border: 'none', borderRadius: 2, padding: 10, fontWeight: 700, fontSize: 12, textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'JetBrains Mono', monospace" }}>
+              Add to Google Calendar
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -428,22 +579,36 @@ export default function JobBoard() {
   const [calendarEvents, setCalendarEvents] = useState([]);
   const [calLoading, setCalLoading] = useState(false);
   const [calError, setCalError] = useState(null);
-  const [scheduleModal, setScheduleModal] = useState(null);
-  const [newEvent, setNewEvent] = useState({ title: '', date: '', show: false });
+  const [newEvent, setNewEvent] = useState({ title: '', date: '', startTime: '09:00', endTime: '10:00', show: false });
   const [activeTab, setActiveTab] = useState({});
   const [scheduleNotes, setScheduleNotes] = useState(null);
-  const [coModal, setCoModal] = useState(null); // { co, idx, project } // { projectId, projectName }
+  const [scheduleModal, setScheduleModal] = useState(null);
+  const [showLeads, setShowLeads] = useState(false);
+  const [newProjectModal, setNewProjectModal] = useState(false);
+  const [newProjectForm, setNewProjectForm] = useState({ name: '', location: '' });
+  const [coModal, setCoModal] = useState(null);
+  const [dragId, setDragId] = useState(null);
+
+  function onDragStart(id) { setDragId(id); }
+  function onDragOver(e, id) {
+    e.preventDefault();
+    if (id === dragId) return;
+    setProjects(prev => {
+      const from = prev.findIndex(p => p.id === dragId);
+      const to = prev.findIndex(p => p.id === id);
+      const next = [...prev];
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      return next;
+    });
+  }
+  function onDragEnd() { setDragId(null); } // { co, idx, project } // { projectId, projectName }
 
   useEffect(() => {
     (async () => {
       try {
-        const { data, error } = await supabase
-          .from('projects')
-          .select('*')
-          .order('sort_order', { ascending: true });
-        
-        if (data && data.length > 0) {
-          const saved = data.map(row => row.data);
+        const result = await window.storage.get('jb_projects');
+        if (result && result.value) {
+          const saved = JSON.parse(result.value);
           const savedIds = new Set(saved.map(p => p.id));
           const backfilled = saved.map(p => {
             const initial = PROJECTS.find(ip => ip.id === p.id);
@@ -458,32 +623,15 @@ export default function JobBoard() {
           });
           const merged = [...backfilled, ...PROJECTS.filter(p => !savedIds.has(p.id))];
           setProjects(merged);
-        } else {
-          // First time - use defaults
-          setProjects(PROJECTS);
         }
-      } catch(e) {
-        console.error('Load error:', e);
-        setProjects(PROJECTS);
-      }
+      } catch(e) {}
       setLoaded(true);
     })();
   }, []);
 
   useEffect(() => {
     if (!loaded) return;
-    (async () => {
-      try {
-        for (let i = 0; i < projects.length; i++) {
-          const p = projects[i];
-          await supabase
-            .from('projects')
-            .upsert({ id: p.id, data: p, sort_order: i }, { onConflict: 'id' });
-        }
-      } catch(e) {
-        console.error('Save error:', e);
-      }
-    })();
+    window.storage.set('jb_projects', JSON.stringify(projects)).catch(() => {});
   }, [projects, loaded]);
 
   const allTasks = useMemo(() => {
@@ -535,7 +683,7 @@ export default function JobBoard() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: 'claude-sonnet-4-6', max_tokens: 1000,
-          messages: [{ role: 'user', content: `List my calendar events from ${today.toISOString().slice(0,10)} to ${end.toISOString().slice(0,10)}. Respond ONLY with a JSON array of objects with keys: title, date (YYYY-MM-DD), location. If none, respond [].` }],
+          messages: [{ role: 'user', content: `List my calendar events from ${today.toISOString().slice(0,10)} to ${end.toISOString().slice(0,10)}. Respond ONLY with a JSON array of objects with keys: id (event id), title, date (YYYY-MM-DD), startTime (HH:MM or null), endTime (HH:MM or null), location. If none, respond [].` }],
           mcp_servers: [{ type: 'url', url: 'https://calendarmcp.googleapis.com/mcp/v1', name: 'google-calendar' }],
         }),
       });
@@ -547,31 +695,20 @@ export default function JobBoard() {
     setCalLoading(false);
   }
 
-  async function pushToCalendar(task, projectName, dateStr) {
-    const endDate = new Date(dateStr + 'T00:00:00'); endDate.setDate(endDate.getDate() + 1);
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-6', max_tokens: 500,
-        messages: [{ role: 'user', content: `Create an all-day Google Calendar event titled "${projectName} - ${task.text}" on ${dateStr}. Confirm when done.` }],
-        mcp_servers: [{ type: 'url', url: 'https://calendarmcp.googleapis.com/mcp/v1', name: 'google-calendar' }],
-      }),
-    });
-    const data = await res.json();
-    const ok = (data.content || []).some(b => b.type === 'mcp_tool_result');
-    if (ok) { updateTask(task.projectId || '', task.id, { due: dateStr }); loadCalendar(); }
-    return ok;
-  }
-
   useEffect(() => { loadCalendar(); }, []);
 
-  async function pushEventToCalendar(title, dateStr) {
-    const endDate = new Date(dateStr + 'T00:00:00'); endDate.setDate(endDate.getDate() + 1);
+  async function pushEventToCalendar(title, dateStr, startTime, endTime) {
+    const start = startTime ? `${dateStr}T${startTime}:00` : `${dateStr}T00:00:00`;
+    const end = endTime ? `${dateStr}T${endTime}:00` : startTime ? `${dateStr}T${startTime}:00` : null;
+    const isAllDay = !startTime;
+    const prompt = isAllDay
+      ? `Create an all-day Google Calendar event titled "${title}" on ${dateStr}. Confirm when done.`
+      : `Create a Google Calendar event titled "${title}" on ${dateStr} from ${startTime} to ${endTime || startTime}. Confirm when done.`;
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: 'claude-sonnet-4-6', max_tokens: 500,
-        messages: [{ role: 'user', content: `Create an all-day Google Calendar event titled "${title}" on ${dateStr}. Confirm when done.` }],
+        messages: [{ role: 'user', content: prompt }],
         mcp_servers: [{ type: 'url', url: 'https://calendarmcp.googleapis.com/mcp/v1', name: 'google-calendar' }],
       }),
     });
@@ -628,6 +765,8 @@ export default function JobBoard() {
                 color: filter === f.key ? '#F5F1E8' : '#1A1A1A',
               }}>{f.label}</button>
             ))}
+            <button onClick={() => setShowLeads(true)} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, textTransform: 'uppercase', padding: '7px 12px', border: '2px solid #3B6E8F', borderRadius: 2, cursor: 'pointer', background: '#3B6E8F', color: '#F5F1E8' }}>Leads</button>
+            <button onClick={() => setNewProjectModal(true)} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, textTransform: 'uppercase', padding: '7px 12px', border: '2px solid #C1440E', borderRadius: 2, cursor: 'pointer', background: '#C1440E', color: '#F5F1E8' }}>+ New Project</button>
             <button onClick={() => {
               const data = JSON.stringify(projects, null, 2);
               const blob = new Blob([data], { type: 'application/json' });
@@ -672,6 +811,41 @@ export default function JobBoard() {
         </div>
       </header>
 
+      {/* Urgent Action Items Dashboard */}
+      {(() => {
+        const urgentItems = [];
+        projects.forEach(p => {
+          p.tasks.forEach(t => {
+            if (t.priority === 'Urgent' && t.status !== 'Done') {
+              urgentItems.push({ ...t, projectId: p.id, projectName: p.name });
+            }
+          });
+        });
+        if (urgentItems.length === 0) return null;
+        return (
+          <div style={{ padding: '14px 24px', borderBottom: '3px solid #FF0000', background: '#FFF5F5' }}>
+            <div className="oswald" style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, color: '#FF0000', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+              🚨 Urgent Action Items — {urgentItems.length} item{urgentItems.length !== 1 ? 's' : ''}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {urgentItems.map(task => {
+                const ss = STATUS_STYLES[task.status];
+                return (
+                  <div key={task.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#FFFFFF', border: '2px solid #FF0000', borderRadius: 2, padding: '8px 12px', flexWrap: 'wrap' }}>
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#FF0000', flexShrink: 0 }} />
+                    <div style={{ flex: 1, fontSize: 13, fontWeight: 700, minWidth: 120 }}>{task.text}</div>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: '#6B6258', background: '#F5F1E8', padding: '2px 8px', borderRadius: 2 }}>{task.projectName}</div>
+                    {task.due && <div style={{ fontSize: 10, fontWeight: 700, color: isOverdue(task.due) ? '#FF0000' : '#6B6258', display: 'flex', alignItems: 'center', gap: 3 }}><Clock size={10} />{fmtDate(task.due)}{isOverdue(task.due) ? ' OVERDUE' : ''}</div>}
+                    <button onClick={() => cycleStatus(task.projectId, task.id, task.status)} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: 700, textTransform: 'uppercase', padding: '3px 8px', borderRadius: 2, border: `1px solid ${ss.border}`, background: ss.bg, color: ss.text, cursor: 'pointer', whiteSpace: 'nowrap' }}>{task.status}</button>
+                    <button onClick={() => updateTask(task.projectId, task.id, { priority: 'High' })} style={{ fontSize: 10, fontWeight: 700, color: '#A39B8E', background: 'none', border: '1px solid #D8CFC0', borderRadius: 2, padding: '3px 8px', cursor: 'pointer', fontFamily: "'JetBrains Mono', monospace", whiteSpace: 'nowrap' }}>↓ Remove Urgent</button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
       <div style={{ padding: '12px 24px', borderBottom: '1px solid #D8CFC0', background: '#EDE7DC' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <div className="oswald" style={{ fontSize: 13, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1, display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -702,25 +876,42 @@ export default function JobBoard() {
               onChange={e => setNewEvent(n => ({ ...n, date: e.target.value }))}
               style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, padding: '5px 8px', border: '1px solid #C1B8A6', borderRadius: 2 }}
             />
+            <input
+              type="time"
+              value={newEvent.startTime}
+              onChange={e => setNewEvent(n => ({ ...n, startTime: e.target.value }))}
+              style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, padding: '5px 8px', border: '1px solid #C1B8A6', borderRadius: 2 }}
+            />
+            <input
+              type="time"
+              value={newEvent.endTime}
+              onChange={e => setNewEvent(n => ({ ...n, endTime: e.target.value }))}
+              style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, padding: '5px 8px', border: '1px solid #C1B8A6', borderRadius: 2 }}
+            />
             <button
               onClick={async () => {
                 if (!newEvent.title || !newEvent.date) return;
-                await pushEventToCalendar(newEvent.title, newEvent.date);
-                setNewEvent({ title: '', date: '', show: false });
+                setNewEvent({ title: '', date: '', startTime: '09:00', endTime: '10:00', show: false });
+                await pushEventToCalendar(newEvent.title, newEvent.date, newEvent.startTime, newEvent.endTime);
               }}
               style={{ background: '#C1440E', color: '#F5F1E8', border: 'none', borderRadius: 2, padding: '5px 12px', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
             >
               Add to Calendar
             </button>
-            <button onClick={() => setNewEvent({ title: '', date: '', show: false })} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#A39B8E', fontSize: 16, lineHeight: 1 }}>✕</button>
+            <button onClick={() => setNewEvent({ title: '', date: '', startTime: '09:00', endTime: '10:00', show: false })} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#A39B8E', fontSize: 16, lineHeight: 1 }}>✕</button>
           </div>
         )}
         {calError && <div style={{ fontSize: 11, color: '#C1440E' }}>{calError}</div>}
         {!calError && !calLoading && calendarEvents.length === 0 && <div style={{ fontSize: 11, color: '#6B6258' }}>No upcoming events found.</div>}
         <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }}>
-          {calendarEvents.map((ev, i) => (
+          {calendarEvents.filter(ev => {
+            if (!ev.date) return true;
+            const d = new Date(ev.date + 'T23:59:59');
+            return d >= new Date();
+          }).map((ev, i) => (
             <div key={i} style={{ flex: '0 0 auto', minWidth: 160, background: '#FFFFFF', border: '1px solid #D8CFC0', borderRadius: 2, padding: '7px 10px', fontSize: 11 }}>
               <div style={{ fontWeight: 700, color: '#C1440E', marginBottom: 2 }}>{fmtDate(ev.date)}</div>
+              {ev.startTime && <div style={{ fontSize: 9, fontWeight: 700, color: '#6B6258', marginBottom: 2 }}>{ev.startTime}{ev.endTime ? ` – ${ev.endTime}` : ''}</div>}
               <div style={{ fontWeight: 500 }}>{ev.title}</div>
               {ev.location && <div style={{ color: '#6B6258', fontSize: 10, marginTop: 2, display: 'flex', alignItems: 'center', gap: 3 }}><MapPin size={9} />{ev.location}</div>}
             </div>
@@ -765,41 +956,79 @@ export default function JobBoard() {
         );
       })()}
 
-      {/* Project Timeline Overview */}
+
+      {/* This Week Command Center */}
       {(() => {
         const today = new Date(); today.setHours(0,0,0,0);
-        const windowDays = 56; // 8 weeks
-        const windowEnd = new Date(today); windowEnd.setDate(today.getDate() + windowDays);
-        const PROJECT_COLORS = ['#C1440E','#3D5A40','#3B6E8F','#C9A227','#8B5E83','#5E7C5C'];
+        const thisWeekKey = today.toISOString().slice(0,10);
+        const PROJECT_COLORS = ['#C1440E','#3D5A40','#3B6E8F','#C9A227','#8B5E83','#B07D3F'];
+        const active = projects.map((p, idx) => {
+          const note = (p.weeklyNotes || {})[thisWeekKey] || '';
+          const trades = note.split(',').map(t => t.trim()).filter(Boolean);
+          return { p, trades, color: PROJECT_COLORS[idx % PROJECT_COLORS.length] };
+        }).filter(({ trades }) => trades.length > 0);
+        if (active.length === 0) return null;
+        return (
+          <div style={{ padding: '14px 24px', borderBottom: '2px solid #1A1A1A', background: '#FFFFFF' }}>
+            <div className="oswald" style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 }}>
+              This Week — {today.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
+            </div>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {active.map(({ p, color, trades }) => (
+                <div key={p.id} style={{ border: `2px solid ${color}`, borderRadius: 3, overflow: 'hidden', minWidth: 150, flex: '1 1 150px', maxWidth: 240 }}>
+                  <div style={{ background: color, padding: '6px 10px' }}>
+                    <div className="oswald" style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF', textTransform: 'uppercase' }}>{p.name}</div>
+                    {p.location && <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.8)' }}>{p.location}</div>}
+                  </div>
+                  <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {trades.map((trade, i) => (
+                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <div style={{ width: 8, height: 8, borderRadius: '50%', background: getTradeColor(trade), flexShrink: 0 }} />
+                        <div style={{ fontSize: 11, fontWeight: 700 }}>{trade}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
-        const rows = projects.map((p, idx) => {
-          const dated = p.tasks.filter(t => t.due && t.due !== 'ASAP' && !isNaN(new Date(t.due + 'T00:00:00')));
-          if (dated.length === 0) return null;
-          const dates = dated.map(t => new Date(t.due + 'T00:00:00'));
-          const earliest = new Date(Math.min(...dates));
-          const latest = new Date(Math.max(...dates));
-          const done = p.tasks.filter(t => t.status === 'Done').length;
-          const pct = p.tasks.length > 0 ? done / p.tasks.length : 0;
-          const color = pct === 1 ? '#3D5A40' : pct > 0 ? '#C9A227' : '#D8CFC0';
-          const left = Math.max(0, (earliest - today) / (windowDays * 86400000)) * 100;
-          const right = Math.min(1, (latest - today) / (windowDays * 86400000)) * 100;
-          const width = Math.max(right - left, 1.5);
-          return { p, idx, color, projColor: PROJECT_COLORS[idx % PROJECT_COLORS.length], left, width, pct };
-        }).filter(Boolean);
-
-        if (rows.length === 0) return null;
-
-        // Week labels
+      {/* 8-Week Overview Gantt */}
+      {(() => {
+        const today = new Date(); today.setHours(0,0,0,0);
+        const windowDays = 56;
+        const PROJECT_COLORS = ['#C1440E','#3D5A40','#3B6E8F','#C9A227','#8B5E83','#B07D3F'];
         const weeks = Array.from({ length: 8 }, (_, i) => {
           const d = new Date(today); d.setDate(today.getDate() + i * 7);
           return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
         });
-
+        const rows = projects.map((p, idx) => {
+          const notes = p.weeklyNotes || {};
+          const hasNotes = Object.values(notes).some(v => v && v.trim());
+          const dated = p.tasks.filter(t => t.due && t.due !== 'ASAP' && !isNaN(new Date(t.due + 'T00:00:00')));
+          if (!hasNotes && dated.length === 0) return null;
+          const dates = dated.map(t => new Date(t.due + 'T00:00:00'));
+          const earliest = dates.length ? new Date(Math.min(...dates)) : today;
+          const latest = dates.length ? new Date(Math.max(...dates)) : today;
+          const done = p.tasks.filter(t => t.status === 'Done').length;
+          const pct = p.tasks.length > 0 ? done / p.tasks.length : 0;
+          const barColor = pct === 1 ? '#3D5A40' : pct > 0 ? '#C9A227' : '#D8CFC0';
+          const left = Math.max(0, (earliest - today) / (windowDays * 86400000)) * 100;
+          const right = Math.min(100, (latest - today) / (windowDays * 86400000)) * 100;
+          const width = Math.max(right - left, 1.5);
+          const thisWeekKey = today.toISOString().slice(0,10);
+          const thisWeekNote = notes[thisWeekKey] || '';
+          const thisTrades = thisWeekNote.split(',').map(t => t.trim()).filter(Boolean);
+          return { p, idx, barColor, projColor: PROJECT_COLORS[idx % PROJECT_COLORS.length], left, width, thisTrades };
+        }).filter(Boolean);
+        if (rows.length === 0) return null;
         return (
-          <div style={{ padding: '14px 24px', borderBottom: '1px solid #D8CFC0', background: '#FFFFFF' }}>
-            <div className="oswald" style={{ fontSize: 13, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 }}>Project Timeline — Next 8 Weeks</div>
-            <div style={{ display: 'flex', marginBottom: 6 }}>
-              <div style={{ width: 140, flexShrink: 0 }} />
+          <div style={{ padding: '14px 24px', borderBottom: '1px solid #D8CFC0', background: '#FAFAFA' }}>
+            <div className="oswald" style={{ fontSize: 13, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Project Timeline — Next 8 Weeks</div>
+            <div style={{ display: 'flex', marginBottom: 4 }}>
+              <div style={{ width: 130, flexShrink: 0 }} />
               <div style={{ flex: 1, display: 'flex' }}>
                 {weeks.map((w, i) => (
                   <div key={i} style={{ flex: 1, fontSize: 8, color: '#A39B8E', fontWeight: 700, borderLeft: i > 0 ? '1px solid #EDE7DC' : 'none', paddingLeft: 3 }}>{w}</div>
@@ -807,33 +1036,25 @@ export default function JobBoard() {
               </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              {rows.map(({ p, projColor, color, left, width }) => (
+              {rows.map(({ p, projColor, barColor, left, width, thisTrades }) => (
                 <div key={p.id} style={{ display: 'flex', alignItems: 'center' }}>
-                  <div style={{ width: 140, flexShrink: 0, fontSize: 10, fontWeight: 700, paddingRight: 8, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <div style={{ width: 130, flexShrink: 0, fontSize: 10, fontWeight: 700, paddingRight: 8, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', display: 'flex', alignItems: 'center', gap: 5 }}>
                     <span style={{ width: 8, height: 8, borderRadius: '50%', background: projColor, flexShrink: 0, display: 'inline-block' }} />
                     {p.name}
                   </div>
-                  <div style={{ flex: 1, position: 'relative', height: 20, background: '#F5F1E8', borderRadius: 2 }}>
-                    <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 2, background: '#C1440E', zIndex: 2 }} title="Today" />
-                    <div style={{ position: 'absolute', top: 2, bottom: 2, left: `${left}%`, width: `${width}%`, minWidth: 6, background: color, border: `1px solid ${projColor}`, borderRadius: 2, overflow: 'hidden', display: 'flex', alignItems: 'center', paddingLeft: 4 }}>
-                      {(() => {
-                        const notes = p.weeklyNotes || {};
-                        const thisWeekKey = Object.keys(notes).find(k => {
-                          const d = new Date(k + 'T00:00:00');
-                          const diff = Math.floor((today - d) / 86400000);
-                          return diff >= 0 && diff < 7;
-                        });
-                        return thisWeekKey && notes[thisWeekKey] ? <span style={{ fontSize: 8, fontWeight: 700, color: '#1A1A1A', whiteSpace: 'nowrap', opacity: 0.8 }}>{notes[thisWeekKey]}</span> : null;
-                      })()}
+                  <div style={{ flex: 1, position: 'relative', height: 22, background: '#F5F1E8', borderRadius: 2 }}>
+                    <div style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 2, background: '#C1440E', zIndex: 2 }} />
+                    <div style={{ position: 'absolute', top: 2, bottom: 2, left: `${left}%`, width: `${width}%`, minWidth: 6, background: barColor, border: `1px solid ${projColor}`, borderRadius: 2, overflow: 'hidden', display: 'flex', alignItems: 'center', paddingLeft: 4 }}>
+                      {thisTrades.length > 0 && <span style={{ fontSize: 8, fontWeight: 700, color: '#FFFFFF', whiteSpace: 'nowrap', opacity: 0.9 }}>{thisTrades[0]}</span>}
                     </div>
                   </div>
                 </div>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: 14, marginTop: 8, fontSize: 9, color: '#6B6258' }}>
+            <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: 9, color: '#6B6258' }}>
               {[['#D8CFC0','Not started'],['#C9A227','In progress'],['#3D5A40','Done'],['#C1440E','Today']].map(([c,l]) => (
                 <div key={l} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <span style={{ width: l === 'Today' ? 2 : 8, height: 8, background: c, display: 'inline-block', borderRadius: l === 'Today' ? 0 : 2 }} />{l}
+                  <span style={{ width: l==='Today'?2:8, height: 8, background: c, display: 'inline-block', borderRadius: l==='Today'?0:2 }} />{l}
                 </div>
               ))}
             </div>
@@ -846,7 +1067,12 @@ export default function JobBoard() {
           const isOpen = expanded[project.id] !== false;
           const done = project.tasks.filter(t => t.status === 'Done').length;
           return (
-            <div key={project.id} style={{ background: '#FFFFFF', border: '2px solid #1A1A1A', borderRadius: 3 }}>
+            <div key={project.id}
+              draggable
+              onDragStart={() => onDragStart(project.id)}
+              onDragOver={e => onDragOver(e, project.id)}
+              onDragEnd={onDragEnd}
+              style={{ background: '#FFFFFF', border: '2px solid #1A1A1A', borderRadius: 3, opacity: dragId === project.id ? 0.5 : 1, cursor: 'grab' }}>
               <div onClick={() => setExpanded(e => ({ ...e, [project.id]: !isOpen }))}
                 style={{ background: '#1A1A1A', color: '#F5F1E8', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}>
                 <div>
@@ -878,6 +1104,47 @@ export default function JobBoard() {
                 </div>
               )}
 
+              {/* Per-project mini Gantt */}
+              {isOpen && (() => {
+                const notes = project.weeklyNotes || {};
+                const today = new Date(); today.setHours(0,0,0,0);
+                const weeks = Array.from({ length: 8 }, (_, i) => {
+                  const d = new Date(today); d.setDate(today.getDate() + i * 7);
+                  const key = d.toISOString().slice(0,10);
+                  const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                  const note = notes[key] || '';
+                  const trades = note.split(',').map(t => t.trim()).filter(Boolean);
+                  return { key, label, trades, isCurrentWeek: i === 0 };
+                });
+                const hasAny = weeks.some(w => w.trades.length > 0);
+                return (
+                  <div style={{ padding: '8px 10px', borderBottom: '1px solid #E5DDD0', background: '#F5F1E8' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                      <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', color: '#A39B8E', letterSpacing: 0.5 }}>8-Week Schedule</div>
+                      <button onClick={() => setScheduleNotes({ projectId: project.id, projectName: project.name, weekOffset: 0 })} style={{ fontSize: 9, fontWeight: 700, color: '#C1440E', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontFamily: "'JetBrains Mono', monospace" }}>Edit</button>
+                    </div>
+                    {!hasAny && <div style={{ fontSize: 10, color: '#A39B8E', fontStyle: 'italic' }}>No schedule yet — click Edit to add phases (e.g. "Framing, Electrical")</div>}
+                    {hasAny && (
+                      <div style={{ display: 'flex', gap: 3 }}>
+                        {weeks.map(({ key, label, trades, isCurrentWeek }) => (
+                          <div key={key} style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: 7, fontWeight: 700, color: isCurrentWeek ? '#C1440E' : '#A39B8E', marginBottom: 3, textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minHeight: 20 }}>
+                              {trades.length === 0 && <div style={{ height: 20, background: '#EDE7DC', borderRadius: 2 }} />}
+                              {trades.map((trade, ti) => (
+                                <div key={ti} style={{ background: getTradeColor(trade), borderRadius: 2, padding: '2px 2px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: isCurrentWeek ? '1px solid rgba(0,0,0,0.2)' : 'none' }}>
+                                  <div style={{ fontSize: 7, fontWeight: 700, color: '#FFFFFF', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{trade}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               {isOpen && (activeTab[project.id] || 'Tasks') === 'Tasks' && (
                 <div style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {project.tasks.length === 0 && (
@@ -894,11 +1161,11 @@ export default function JobBoard() {
                         background: task.status === 'Done' ? '#FAF8F4' : '#FFFFFF',
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-                          <div style={{ fontSize: 12.5, lineHeight: 1.4, flex: 1,
-                            textDecoration: task.status === 'Done' ? 'line-through' : 'none',
-                            color: task.status === 'Done' ? '#A39B8E' : '#1A1A1A' }}>
-                            {task.text}
-                          </div>
+                          <input
+                            value={task.text}
+                            onChange={e => updateTask(project.id, task.id, { text: e.target.value })}
+                            style={{ flex: 1, fontFamily: "'JetBrains Mono', monospace", fontSize: 12.5, lineHeight: 1.4, border: 'none', background: 'transparent', outline: 'none', color: task.status === 'Done' ? '#A39B8E' : '#1A1A1A', textDecoration: task.status === 'Done' ? 'line-through' : 'none', padding: 0, cursor: 'text' }}
+                          />
                           <button onClick={() => deleteTask(project.id, task.id)}
                             style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#C1B8A6', padding: 0 }}>
                             <Trash2 size={13} />
@@ -919,16 +1186,34 @@ export default function JobBoard() {
                           }}>
                             {PRIORITY_OPTIONS.map(p => <option key={p} value={p}>{p}</option>)}
                           </select>
-                          {task.due && (
-                            <span style={{ fontSize: 10, fontWeight: 700, color: overdue ? '#C1440E' : '#6B6258', display: 'flex', alignItems: 'center', gap: 3 }}>
-                              <Clock size={11} /> {fmtDate(task.due)}{overdue ? ' (overdue)' : ''}
-                            </span>
-                          )}
-                          {!task.due && task.status !== 'Done' && (
-                            <button onClick={() => setScheduleModal({ task: { ...task, projectId: project.id }, projectName: project.name, date: new Date().toISOString().slice(0,10) })} style={{ fontSize: 10, fontWeight: 700, color: '#6B6258', background: 'none', border: '1px dashed #C1B8A6', borderRadius: 2, padding: '3px 6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3 }}>
+                          {task.due && task.due !== 'ASAP' ? (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                              <input
+                                type="date"
+                                value={task.due}
+                                onChange={async e => {
+                                  updateTask(project.id, task.id, { due: e.target.value });
+                                  if (window.confirm('Update Google Calendar too?')) {
+                                    await pushEventToCalendar(`${project.name} - ${task.text}`, e.target.value, task.time || '09:00', task.time || '10:00');
+                                  }
+                                }}
+                                style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: 700, color: overdue ? '#C1440E' : '#6B6258', border: 'none', background: 'transparent', outline: 'none', cursor: 'pointer', padding: 0 }}
+                              />
+                              <input
+                                type="time"
+                                value={task.time || ''}
+                                onChange={e => updateTask(project.id, task.id, { time: e.target.value })}
+                                style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: 700, color: '#6B6258', border: 'none', background: 'transparent', outline: 'none', cursor: 'pointer', padding: 0, width: 80 }}
+                              />
+                            </div>
+                          ) : task.due === 'ASAP' ? (
+                            <span style={{ fontSize: 10, fontWeight: 700, color: '#C1440E' }}>ASAP</span>
+                          ) : task.status !== 'Done' ? (
+                            <button onClick={() => setScheduleModal({ task: { ...task, projectId: project.id }, projectName: project.name, date: new Date().toISOString().slice(0,10), startTime: '09:00', endTime: '10:00' })} style={{ fontSize: 10, fontWeight: 700, color: '#6B6258', background: 'none', border: '1px dashed #C1B8A6', borderRadius: 2, padding: '3px 6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3 }}>
                               <Calendar size={10} /> Schedule
                             </button>
-                          )}
+                          ) : null}
+
                         </div>
                       </div>
                     );
@@ -963,7 +1248,6 @@ export default function JobBoard() {
                   onAddCO={item => addItem(project.id, 'changeOrders', item)}
                   onUpdateCO={(id, u) => updateItem(project.id, 'changeOrders', id, u)}
                   onDeleteCO={id => deleteItem(project.id, 'changeOrders', id)}
-                  onPreviewCO={(co, idx) => setCoModal({ co, idx, project })}
                 />
               )}
               {isOpen && (activeTab[project.id] || 'Tasks') === 'Vendors' && (
@@ -988,141 +1272,66 @@ export default function JobBoard() {
         })}
       </main>
 
-      {scheduleModal && (
-        <div onClick={() => setScheduleModal(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(26,26,26,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#F5F1E8', border: '2px solid #1A1A1A', borderRadius: 3, padding: 20, width: 300, fontFamily: "'JetBrains Mono', monospace" }}>
-            <div className="oswald" style={{ fontSize: 16, fontWeight: 600, textTransform: 'uppercase', marginBottom: 8 }}>Schedule Task</div>
-            <div style={{ fontSize: 12, color: '#6B6258', marginBottom: 4 }}>{scheduleModal.projectName}</div>
-            <div style={{ fontSize: 13, marginBottom: 12 }}>{scheduleModal.task.text}</div>
-            <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Date</label>
-            <input type="date" value={scheduleModal.date} onChange={e => setScheduleModal(m => ({ ...m, date: e.target.value }))}
+
+
+      {newProjectModal && (
+        <div onClick={() => setNewProjectModal(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(26,26,26,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#F5F1E8', border: '2px solid #1A1A1A', borderRadius: 3, padding: 20, width: 320, fontFamily: "'JetBrains Mono', monospace" }}>
+            <div className="oswald" style={{ fontSize: 16, fontWeight: 700, textTransform: 'uppercase', marginBottom: 14 }}>New Project</div>
+            <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Project Name</label>
+            <input autoFocus value={newProjectForm.name} onChange={e => setNewProjectForm(f => ({ ...f, name: e.target.value }))}
+              placeholder="e.g. 14 Oak Street"
+              style={{ width: '100%', padding: 8, border: '1px solid #C1B8A6', borderRadius: 2, fontFamily: "'JetBrains Mono', monospace", fontSize: 13, marginBottom: 10 }} />
+            <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Location</label>
+            <input value={newProjectForm.location} onChange={e => setNewProjectForm(f => ({ ...f, location: e.target.value }))}
+              onKeyDown={e => { if (e.key === 'Enter' && newProjectForm.name.trim()) { setProjects(prev => [{ id: uid(), name: newProjectForm.name.trim(), location: newProjectForm.location.trim(), tasks: [], budget: [], changeOrders: [], vendors: [], selections: [], weeklyNotes: {} }, ...prev]); setNewProjectForm({ name: '', location: '' }); setNewProjectModal(false); }}}
+              placeholder="e.g. Barnstable"
               style={{ width: '100%', padding: 8, border: '1px solid #C1B8A6', borderRadius: 2, fontFamily: "'JetBrains Mono', monospace", fontSize: 13, marginBottom: 14 }} />
-            <button onClick={async () => {
-              const ok = await pushToCalendar(scheduleModal.task, scheduleModal.projectName, scheduleModal.date);
-              setScheduleModal(null);
-            }} style={{ width: '100%', background: '#C1440E', color: '#F5F1E8', border: 'none', borderRadius: 2, padding: 10, fontWeight: 700, fontSize: 12, textTransform: 'uppercase', cursor: 'pointer' }}>
-              Add to Google Calendar
+            <button onClick={() => {
+              if (!newProjectForm.name.trim()) return;
+              setProjects(prev => [{ id: uid(), name: newProjectForm.name.trim(), location: newProjectForm.location.trim(), tasks: [], budget: [], changeOrders: [], vendors: [], selections: [], weeklyNotes: {} }, ...prev]);
+              setNewProjectForm({ name: '', location: '' });
+              setNewProjectModal(false);
+            }} style={{ width: '100%', background: '#C1440E', color: '#F5F1E8', border: 'none', borderRadius: 2, padding: 10, fontWeight: 700, fontSize: 12, textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'JetBrains Mono', monospace" }}>
+              Create Project
             </button>
           </div>
         </div>
       )}
 
-      {coModal && (() => {
-        const { co, idx, project } = coModal;
-        const baseTotal = (project.budget || []).reduce((s, i) => s + (Number(i.estimated) || 0), 0);
-        const approvedPrior = (project.changeOrders || []).filter((c, i) => c.status === 'Approved' && i < idx).reduce((s, c) => s + (Number(c.amount) || 0), 0);
-        const thisAmount = Number(co.amount) || 0;
-        const revisedTotal = baseTotal + approvedPrior + thisAmount;
-        const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-        return (
-          <>
-            <style>{`@media print { body * { visibility: hidden !important; } .co-print { visibility: visible !important; position: fixed !important; inset: 0 !important; background: white !important; z-index: 9999 !important; padding: 48px !important; } .no-print { display: none !important; } }`}</style>
-            <div onClick={() => setCoModal(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(26,26,26,0.6)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: 100, overflowY: 'auto', padding: '24px 16px' }}>
-              <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 640, background: '#fff', borderRadius: 3, boxShadow: '0 8px 40px rgba(0,0,0,0.3)' }}>
+      {showLeads && <LeadsPanel onClose={() => setShowLeads(false)} />}
 
-                {/* Toolbar */}
-                <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #E5DDD0', background: '#FAF8F4' }}>
-                  <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#6B6258' }}>Change Order CO-{String(idx+1).padStart(3,'0')}</div>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button onClick={() => window.print()} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, textTransform: 'uppercase', padding: '7px 14px', background: '#1A1A1A', color: '#F5F1E8', border: 'none', borderRadius: 2, cursor: 'pointer' }}>Print / Save PDF</button>
-                    <button onClick={() => setCoModal(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6B6258', fontSize: 20 }}>✕</button>
-                  </div>
-                </div>
-
-                {/* Printable document */}
-                <div className="co-print" style={{ padding: '40px 48px', fontFamily: 'Georgia, serif' }}>
-                  {/* Header */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: 24, borderBottom: '3px solid #1A1A1A', marginBottom: 28 }}>
-                    <div>
-                      <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>Lewis Bay Management LLC</div>
-                      <div style={{ fontSize: 12, color: '#6B6258', lineHeight: 1.7 }}>269 D South Sea Ave.<br />West Yarmouth, MA 02673<br />lewisbaybuilders@gmail.com</div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: 26, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 2, color: '#C1440E', fontFamily: "'JetBrains Mono', monospace" }}>Change Order</div>
-                      <div style={{ fontSize: 12, color: '#6B6258', marginTop: 8, lineHeight: 1.8 }}>
-                        <strong>CO #:</strong> CO-{String(idx+1).padStart(3,'0')}<br />
-                        <strong>Date:</strong> {today}<br />
-                        <strong>Status:</strong> {co.status}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Project info */}
-                  <div style={{ display: 'flex', gap: 32, marginBottom: 28 }}>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, color: '#A39B8E', marginBottom: 4, fontFamily: "'JetBrains Mono', monospace" }}>Project</div>
-                      <div style={{ fontSize: 14, fontWeight: 700 }}>{project.name}</div>
-                      {project.location && <div style={{ fontSize: 12, color: '#6B6258' }}>{project.location}</div>}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, color: '#A39B8E', marginBottom: 4, fontFamily: "'JetBrains Mono', monospace" }}>Client</div>
-                      <div style={{ fontSize: 13, color: '#6B6258', fontStyle: 'italic' }}>Client name</div>
-                    </div>
-                  </div>
-
-                  {/* Description */}
-                  <div style={{ marginBottom: 28 }}>
-                    <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, color: '#A39B8E', marginBottom: 8, fontFamily: "'JetBrains Mono', monospace" }}>Description of Change</div>
-                    <div style={{ border: '1px solid #E5DDD0', borderRadius: 2, padding: 16, minHeight: 80, fontSize: 14, lineHeight: 1.7, background: '#FAF8F4' }}>
-                      {co.description || <span style={{ color: '#C1B8A6', fontStyle: 'italic' }}>No description provided.</span>}
-                    </div>
-                  </div>
-
-                  {/* Financial summary */}
-                  <div style={{ marginBottom: 36 }}>
-                    <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, color: '#A39B8E', marginBottom: 8, fontFamily: "'JetBrains Mono', monospace" }}>Financial Summary</div>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-                      <tbody>
-                        <tr style={{ borderBottom: '1px solid #E5DDD0' }}>
-                          <td style={{ padding: '10px 0', color: '#6B6258' }}>Original Contract Value</td>
-                          <td style={{ padding: '10px 0', textAlign: 'right', fontWeight: 600 }}>{fmtMoney(baseTotal)}</td>
-                        </tr>
-                        {approvedPrior !== 0 && (
-                          <tr style={{ borderBottom: '1px solid #E5DDD0' }}>
-                            <td style={{ padding: '10px 0', color: '#6B6258' }}>Previously Approved Change Orders</td>
-                            <td style={{ padding: '10px 0', textAlign: 'right', fontWeight: 600 }}>{thisAmount >= 0 ? '+' : ''}{fmtMoney(approvedPrior)}</td>
-                          </tr>
-                        )}
-                        <tr style={{ borderBottom: '2px solid #1A1A1A' }}>
-                          <td style={{ padding: '10px 0', fontWeight: 700, color: '#C1440E' }}>This Change Order (CO-{String(idx+1).padStart(3,'0')})</td>
-                          <td style={{ padding: '10px 0', textAlign: 'right', fontWeight: 700, color: '#C1440E' }}>{thisAmount >= 0 ? '+' : ''}{fmtMoney(thisAmount)}</td>
-                        </tr>
-                        <tr>
-                          <td style={{ padding: '14px 0', fontWeight: 700, fontSize: 16 }}>Revised Contract Total</td>
-                          <td style={{ padding: '14px 0', textAlign: 'right', fontWeight: 700, fontSize: 16 }}>{fmtMoney(revisedTotal)}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Signatures */}
-                  <div style={{ borderTop: '1px solid #E5DDD0', paddingTop: 28 }}>
-                    <div style={{ fontSize: 12, color: '#6B6258', marginBottom: 24, lineHeight: 1.7 }}>By signing below, both parties agree to the scope and pricing described in this change order. This change order becomes part of the original contract upon execution.</div>
-                    <div style={{ display: 'flex', gap: 48 }}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ borderBottom: '1px solid #1A1A1A', height: 40, marginBottom: 6 }} />
-                        <div style={{ fontSize: 12, color: '#6B6258' }}>Client Signature</div>
-                        <div style={{ borderBottom: '1px solid #C1B8A6', height: 28, marginTop: 16, marginBottom: 6 }} />
-                        <div style={{ fontSize: 12, color: '#6B6258' }}>Date</div>
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ borderBottom: '1px solid #1A1A1A', height: 40, marginBottom: 6 }} />
-                        <div style={{ fontSize: 12, color: '#6B6258' }}>Lewis Bay Management LLC</div>
-                        <div style={{ borderBottom: '1px solid #C1B8A6', height: 28, marginTop: 16, marginBottom: 6 }} />
-                        <div style={{ fontSize: 12, color: '#6B6258' }}>Date</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style={{ marginTop: 36, paddingTop: 16, borderTop: '1px solid #E5DDD0', fontSize: 10, color: '#A39B8E', textAlign: 'center', fontFamily: "'JetBrains Mono', monospace" }}>
-                    Lewis Bay Management LLC · 269 D South Sea Ave, West Yarmouth, MA 02673 · lewisbaybuilders@gmail.com
-                  </div>
-                </div>
+      {scheduleModal && (
+        <div onClick={() => setScheduleModal(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(26,26,26,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: '#F5F1E8', border: '2px solid #1A1A1A', borderRadius: 3, padding: 20, width: 320, fontFamily: "'JetBrains Mono', monospace" }}>
+            <div className="oswald" style={{ fontSize: 16, fontWeight: 600, textTransform: 'uppercase', marginBottom: 8 }}>Schedule Task</div>
+            <div style={{ fontSize: 12, color: '#6B6258', marginBottom: 4 }}>{scheduleModal.projectName}</div>
+            <div style={{ fontSize: 13, marginBottom: 12 }}>{scheduleModal.task.text}</div>
+            <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Date</label>
+            <input type="date" value={scheduleModal.date} onChange={e => setScheduleModal(m => ({ ...m, date: e.target.value }))}
+              style={{ width: '100%', padding: 8, border: '1px solid #C1B8A6', borderRadius: 2, fontFamily: "'JetBrains Mono', monospace", fontSize: 13, marginBottom: 10 }} />
+            <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+              <div style={{ flex: 1 }}>
+                <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>Start Time</label>
+                <input type="time" value={scheduleModal.startTime || '09:00'} onChange={e => setScheduleModal(m => ({ ...m, startTime: e.target.value }))}
+                  style={{ width: '100%', padding: 8, border: '1px solid #C1B8A6', borderRadius: 2, fontFamily: "'JetBrains Mono', monospace", fontSize: 13 }} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <label style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: 4 }}>End Time</label>
+                <input type="time" value={scheduleModal.endTime || '10:00'} onChange={e => setScheduleModal(m => ({ ...m, endTime: e.target.value }))}
+                  style={{ width: '100%', padding: 8, border: '1px solid #C1B8A6', borderRadius: 2, fontFamily: "'JetBrains Mono', monospace", fontSize: 13 }} />
               </div>
             </div>
-          </>
-        );
-      })()}
+            <button onClick={async () => {
+              await pushEventToCalendar(`${scheduleModal.projectName} - ${scheduleModal.task.text}`, scheduleModal.date, scheduleModal.startTime, scheduleModal.endTime);
+              updateTask(scheduleModal.task.projectId, scheduleModal.task.id, { due: scheduleModal.date });
+              setScheduleModal(null);
+            }} style={{ width: '100%', background: '#C1440E', color: '#F5F1E8', border: 'none', borderRadius: 2, padding: 10, fontWeight: 700, fontSize: 12, textTransform: 'uppercase', cursor: 'pointer', fontFamily: "'JetBrains Mono', monospace" }}>
+              Add to Google Calendar
+            </button>
+          </div>
+        </div>
+      )}
 
       {scheduleNotes && (() => {
         const proj = projects.find(p => p.id === scheduleNotes.projectId);
@@ -1133,32 +1342,27 @@ export default function JobBoard() {
           const d = new Date(today); d.setDate(today.getDate() + (weekOffset * 8 + i) * 7);
           return { key: d.toISOString().slice(0,10), label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) };
         });
-        const startLabel = weeks[0].label;
-        const endLabel = weeks[7].label;
         return (
           <div onClick={() => setScheduleNotes(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(26,26,26,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
-            <div onClick={e => e.stopPropagation()} style={{ background: '#F5F1E8', border: '2px solid #1A1A1A', borderRadius: 3, padding: 20, width: 460, maxWidth: '95vw', fontFamily: "'JetBrains Mono', monospace" }}>
+            <div onClick={e => e.stopPropagation()} style={{ background: '#F5F1E8', border: '2px solid #1A1A1A', borderRadius: 3, padding: 20, width: 480, maxWidth: '95vw', fontFamily: "'JetBrains Mono', monospace" }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                 <div className="oswald" style={{ fontSize: 16, fontWeight: 700, textTransform: 'uppercase' }}>{scheduleNotes.projectName}</div>
                 <button onClick={() => setScheduleNotes(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: '#6B6258' }}>✕</button>
               </div>
-
-              {/* Week navigation */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <button onClick={() => setScheduleNotes(s => ({ ...s, weekOffset: (s.weekOffset || 0) - 1 }))} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, padding: '5px 12px', border: '1px solid #C1B8A6', borderRadius: 2, background: '#fff', cursor: 'pointer' }}>← Back</button>
                 <div style={{ fontSize: 10, fontWeight: 700, color: '#6B6258', textAlign: 'center' }}>
                   {weekOffset === 0 && <span style={{ color: '#C1440E', marginRight: 6 }}>● Current</span>}
-                  {startLabel} — {endLabel}
+                  {weeks[0].label} — {weeks[7].label}
                 </div>
                 <button onClick={() => setScheduleNotes(s => ({ ...s, weekOffset: (s.weekOffset || 0) + 1 }))} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, padding: '5px 12px', border: '1px solid #C1B8A6', borderRadius: 2, background: '#fff', cursor: 'pointer' }}>Next →</button>
               </div>
-
               {weekOffset !== 0 && (
                 <div style={{ textAlign: 'center', marginBottom: 8 }}>
                   <button onClick={() => setScheduleNotes(s => ({ ...s, weekOffset: 0 }))} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: 700, color: '#C1440E', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>Jump to current week</button>
                 </div>
               )}
-
+              <div style={{ fontSize: 9, color: '#6B6258', marginBottom: 8, fontStyle: 'italic' }}>Separate multiple trades with commas: "Framing, Electrical, Plumbing"</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {weeks.map(({ key, label }, i) => {
                   const isCurrentWeek = weekOffset === 0 && i === 0;
@@ -1173,7 +1377,7 @@ export default function JobBoard() {
                           const updated = { ...notes, [key]: e.target.value };
                           setProjects(prev => prev.map(p => p.id !== scheduleNotes.projectId ? p : { ...p, weeklyNotes: updated }));
                         }}
-                        placeholder="e.g. Framing, Plumbing rough-in, Tile..."
+                        placeholder="e.g. Framing, Electrical..."
                         style={{ flex: 1, fontFamily: "'JetBrains Mono', monospace", fontSize: 11, padding: '6px 8px', border: `1px solid ${isCurrentWeek ? '#C1440E' : '#D8CFC0'}`, borderRadius: 2, background: notes[key] ? '#FFFFFF' : '#FAF8F4' }}
                       />
                     </div>
