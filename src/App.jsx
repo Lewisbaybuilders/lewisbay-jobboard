@@ -600,19 +600,20 @@ export default function JobBoard() {
   useEffect(() => {
     (async () => {
       try {
-        const { data } = await supabase.from('projects').select('*').order('sort_order', { ascending: true });
+        const { data, error } = await supabase.from('projects').select('*').order('sort_order', { ascending: true });
+        if (error) { console.error('Supabase load error:', error); setProjects(PROJECTS); setLoaded(true); return; }
         if (data && data.length > 0) {
           const saved = data.map(row => row.data);
           const savedIds = new Set(saved.map(p => p.id));
           const backfilled = saved.map(p => {
             const initial = PROJECTS.find(ip => ip.id === p.id);
             return {
-              budget: [],
               changeOrders: [],
               vendors: [],
               selections: [],
+              weeklyNotes: {},
               ...p,
-              budget: (p.budget && p.budget.length > 0) ? p.budget : (initial ? initial.budget || [] : []),
+              budget: (p.budget && p.budget.length > 0) ? p.budget : (initial ? (initial.budget || []) : []),
             };
           });
           const merged = [...backfilled, ...PROJECTS.filter(p => !savedIds.has(p.id))];
@@ -630,16 +631,18 @@ export default function JobBoard() {
 
   useEffect(() => {
     if (!loaded) return;
-    (async () => {
+    const timer = setTimeout(async () => {
       try {
         for (let i = 0; i < projects.length; i++) {
           const p = projects[i];
-          await supabase.from('projects').upsert({ id: p.id, data: p, sort_order: i }, { onConflict: 'id' });
+          const { error } = await supabase.from('projects').upsert({ id: p.id, data: p, sort_order: i }, { onConflict: 'id' });
+          if (error) console.error('Save error for', p.id, error);
         }
       } catch(e) {
         console.error('Save error:', e);
       }
-    })();
+    }, 1000); // wait 1 second after last change before saving
+    return () => clearTimeout(timer);
   }, [projects, loaded]);
 
   const allTasks = useMemo(() => {
